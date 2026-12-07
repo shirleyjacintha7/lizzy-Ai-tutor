@@ -88,7 +88,22 @@ function Workspace({ topicId }) {
           <div className="card mt-3 space-y-3 p-4 text-sm">
             <label className="block">Language<select className="input mt-1" value={p.lang} onChange={(e) => savePrefs({ lang: e.target.value, voiceURI: '' })}>{LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className="block">Voice<select className="input mt-1" value={p.voiceURI || ''} onChange={(e) => savePrefs({ voiceURI: e.target.value })}><option value="">Automatic</option>{shownVoices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}</select></label>
-            <label className="block">Speed {p.rate.toFixed(1)}x<input type="range" min="0.6" max="1.6" step="0.1" className="mt-1 w-full accent-[rgb(var(--brand))]" value={p.rate} onChange={(e) => savePrefs({ rate: Number(e.target.value) })} /></label>
+            <fieldset>
+              <legend className="mb-1">Speech speed</legend>
+              <div className="flex gap-2">
+                {[1, 1.5, 2].map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    className={`btn-ghost flex-1 px-2 py-1.5 ${p.rate === rate ? 'border-brand text-brand' : ''}`}
+                    aria-pressed={p.rate === rate}
+                    onClick={() => savePrefs({ rate })}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             {!voice.supportsTTS && <p className="text-muted">This browser cannot speak aloud. Captions and text still work.</p>}
             {femaleNote && <p className="text-muted">No female voice for this language is installed. Lizzy will use the default voice at a higher pitch. Install a voice in your system settings for a better sound.</p>}
           </div>)}

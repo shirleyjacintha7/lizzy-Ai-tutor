@@ -4,17 +4,18 @@ const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.
 // (Windows, macOS, Android and Chrome) and never pick a voice that looks male.
 const FEMALE = /female|zira|heera|hazel|susan|samantha|aria|jenny|neerja|pallavi|sonia|libby|ava\b|emma|nova|karen|moira|tessa|veena|fiona|catherine|linda|sara\b|michelle|natasha|clara|swara|lekha|kanya|vani|kalpana|shruti|priya|yuna|serena|allison|joanna|kendra|kimberly|salli|ivy|google (us|uk) english(?! male)/i;
 const MALE = /\bmale\b|david|mark\b|james|guy\b|ravi|prabhat|valluvar|george|rishi|ryan|brian|daniel|alex\b|fred|thomas|christopher|eric|roger|steffan|sean|liam|oliver|rocko|matthew|joey|justin|kevin|aaron|arthur|gordon|rishi|hemant|madhur|mohan/i;
+const NATURAL = /natural|neural/i; // Edge's "Online (Natural)" voices sound far more human than the basic ones
 export const isMale = (v) => MALE.test(v.name) && !/female/i.test(v.name);
 
 export function pickVoice(voices, lang, voiceURI) {
   const exact = voices.find((v) => v.voiceURI === voiceURI);
-  if (exact && !isMale(exact)) return { voice: exact, female: true };
+  if (exact && !isMale(exact)) return { voice: exact, female: true, natural: NATURAL.test(exact.name) };
   let pool = voices.filter((v) => v.lang.replace('_', '-') === lang);
   if (!pool.length) pool = voices.filter((v) => v.lang.startsWith(lang.slice(0, 2)));
   const ok = pool.filter((v) => !isMale(v));
-  const score = (v) => (FEMALE.test(v.name) ? 4 : 0) + (/natural|online/i.test(v.name) ? 1 : 0);
-  const best = [...(ok.length ? ok : [])].sort((a, b) => score(b) - score(a))[0] || null;
-  return { voice: best, female: !!best && FEMALE.test(best.name) };
+  const score = (v) => (NATURAL.test(v.name) ? 10 : 0) + (FEMALE.test(v.name) ? 4 : 0) + (/online/i.test(v.name) ? 1 : 0);
+  const best = [...ok].sort((a, b) => score(b) - score(a))[0] || null;
+  return { voice: best, female: !!best && FEMALE.test(best.name), natural: !!best && NATURAL.test(best.name) };
 }
 
 export function createBrowserProvider() {
@@ -28,9 +29,10 @@ export function createBrowserProvider() {
       synth.cancel();
       const id = ++pending;
       const u = new SpeechSynthesisUtterance(text);
-      const { voice, female } = pickVoice(synth.getVoices(), lang, voiceURI);
-      u.lang = lang; u.rate = rate; u.voice = voice;
-      u.pitch = female ? 1.1 : 1.35; // a higher pitch keeps an unnamed default voice sounding female
+      const { voice, female, natural } = pickVoice(synth.getVoices(), lang, voiceURI);
+      u.lang = lang; u.voice = voice;
+      u.rate = rate;
+      u.pitch = natural ? 1.0 : female ? 1.05 : 1.3; // natural voices already sound right; leave them alone
       u.onstart = () => id === pending && onStart?.();
       u.onboundary = (e) => id === pending && onBoundary?.(e);
       u.onend = () => id === pending && onEnd?.();

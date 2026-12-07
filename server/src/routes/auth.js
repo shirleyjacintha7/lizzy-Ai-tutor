@@ -83,7 +83,7 @@ r.patch('/me', requireAuth, wrap(async (req, res) => {
   if (b.prefs) {
     const p = b.prefs;
     if (p.voiceURI !== undefined) u.prefs.voiceURI = str(p.voiceURI, 300);
-    if (p.rate !== undefined) u.prefs.rate = Math.min(1.6, Math.max(0.6, Number(p.rate) || 1));
+    if (p.rate !== undefined) u.prefs.rate = Math.min(2, Math.max(0.6, Number(p.rate) || 1));
     if (p.lang !== undefined) u.prefs.lang = str(p.lang, 12);
     if (p.voiceOn !== undefined) u.prefs.voiceOn = !!p.voiceOn;
     if (['light', 'dark'].includes(p.theme)) u.prefs.theme = p.theme;
